@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>Loan Calculator Engine Unit Tests</title>
+  <style>
+    body { font-family: monospace; padding: 24px; background: #0f172a; color: #e2e8f0; }
+    .pass { color: #34d399; }
+    .fail { color: #f87171; font-weight: bold; }
+    pre { background: #1e293b; padding: 16px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>LoanEngine Test Suite</h1>
+  <div id="summary">Running...</div>
+  <pre id="log"></pre>
+  <script src="../js/calculator.js"></script>
+  <script>
+    (function () {
+      const E = window.LoanEngine;
+      const results = [];
+
+      function assert(name, condition, detail) {
+        results.push({ name, ok: Boolean(condition), detail: detail || "" });
+      }
+      function approx(actual, expected, tol) {
+        return Math.abs(actual - expected) <= (tol || 5);
+      }
+
+      // 1. 원리금균등: 1억원, 연 4%, 10년(120개월) -> 월 1,012,451원, 총이자 약 21,494,164원
+      const r1 = E.simulateLoan({ principal: 100000000, annualRate: 4.0, totalMonths: 120, method: "equal_payment" });
+      assert("원리금균등 월납입금 (1억/4%/10년)", approx(r1.summary.firstMonthPayment, 1012451, 2), "actual=" + r1.summary.firstMonthPayment);
+      assert("원리금균등 최종잔액 0원", r1.schedule[r1.schedule.length - 1].remainingBalance === 0);
+      assert("원리금균등 총이자 범위", approx(r1.summary.totalInterest, 21494164, 500), "actual=" + r1.summary.totalInterest);
+
+      // 2. 원금균등: 1억원, 연 4%, 10년 -> 첫달 원금 833,333 + 이자 333,333 = 1,166,666원, 총이자 20,166,667원
+      const r2 = E.simulateLoan({ principal: 100000000, annualRate: 4.0, totalMonths: 120, method: "equal_principal" });
+      assert("원금균등 첫달 납입금", approx(r2.summary.firstMonthPayment, 1166667, 5), "actual=" + r2.summary.firstMonthPayment);
+      assert("원금균등 총이자", approx(r2.summary.totalInterest, 20166667, 100), "actual=" + r2.summary.totalInterest);
+      assert("원금균등 총이자 < 원리금균등 총이자", r2.summary.totalInterest < r1.summary.totalInterest);
+
+      // 3. 만기일시: 1억원, 연 4%, 10년 -> 매월 이자 333,333원, 총이자 40,000,000원
+      const r3 = E.simulateLoan({ principal: 100000000, annualRate: 4.0, totalMonths: 120, method: "bullet" });
+      assert("만기일시 월이자", approx(r3.summary.firstMonthPayment, 333333, 2), "actual=" + r3.summary.firstMonthPayment);
+      assert("만기일시 총이자", approx(r3.summary.totalInterest, 40000000, 100), "actual=" + r3.summary.totalInterest);
+      assert("만기일시 최종잔액 0원", r3.schedule[r3.schedule.length - 1].remainingBalance === 0);
+
+      // 4. 거치기간: 1억/4%/10년 + 거치 2년(24개월) -> 거치중 월 333,333원, 추가이자 발생
+      const r4 = E.calculateAll({ principal: 100000000, annualRate: 4.0, totalMonths: 120, method: "equal_payment", useGrace: true, graceMonths: 24 });
+      assert("거치기간 중 월 이자", approx(r4.active.summary.graceMonthlyPayment, 333333, 2), "actual=" + r4.active.summary.graceMonthlyPayment);
+      assert("거치기간 추가 이자 > 0", r4.graceExtraInterest > 3000000, "extra=" + r4.graceExtraInterest);
+
+      // 5. 중도상환 (기간 유지 - 월납입액 줄이기): 3억/4.2%/30년, 12개월차 5,000만원 상환, 수수료 0.7% (3년 일할)
+      const r5 = E.calculateAll({
+        principal: 300000000, annualRate: 4.2, totalMonths: 360, method: "equal_payment",
+        prepayment: { enabled: true, month: 12, amount: 50000000, feeRate: 0.7, waiverMonths: 36, prorated: true, mode: "reduce_payment" }
+      });
+      // 수수료: 50,000,000 * 0.007 * (24/36) = 233,333원
+      assert("중도상환 3년 일할 수수료", approx(r5.prepaymentComparison.fee, 233333, 5), "fee=" + r5.prepaymentComparison.fee);
+      assert("중도상환 이자 절감 > 3,000만원", r5.prepaymentComparison.savedInterest > 30000000, "saved=" + r5.prepaymentComparison.savedInterest);
+      assert("중도상환 후 월납입액 감소", r5.prepaymentComparison.monthlyPaymentAfter < r5.baseline.summary.firstMonthPayment);
+
+      // 6. 중도상환 (기간 단축): 3억/4.2%/30년, 12개월차 5,000만원 상환
+      const r6 = E.calculateAll({
+        principal: 300000000, annualRate: 4.2, totalMonths: 360, method: "equal_payment",
+        prepayment: { enabled: true, month: 12, amount: 50000000, feeRate: 0.7, waiverMonths: 36, prorated: true, mode: "reduce_term" }
+      });
+      assert("중도상환 기간단축 개월수 > 60개월", r6.prepaymentComparison.savedMonths > 60, "savedMonths=" + r6.prepaymentComparison.savedMonths);
+      assert("기간단축이 월납입액감소보다 이자절감 큼", r6.prepaymentComparison.savedInterest > r5.prepaymentComparison.savedInterest);
+
+      // 7. 중도상환 36개월 경과 시 수수료 0원
+      const feeWaived = E.calcPrepaymentFee(50000000, 0.7, 36, 360, 36, true);
+      assert("3년 경과 시 중도상환수수료 면제", feeWaived === 0, "fee=" + feeWaived);
+
+      // 8. DSR 계산 + 스트레스 DSR + 최대 한도 역산
+      const r8 = E.calculateDSR(
+        { principal: 300000000, annualRate: 4.0, totalMonths: 360, method: "equal_payment" },
+        { enabled: true, annualIncome: 60000000, existingAnnualDebt: 0, limitPercent: 40, stressRate: 1.5 }
+      );
+      // 3억, 5.5%(4+1.5), 30년 -> 월 PMT 약 1,703,367 -> 연 약 20,440,404 -> DSR 약 34.07%
+      assert("스트레스 DSR 비율 정확성", approx(r8.dsrRatio, 34.07, 0.2), "dsr=" + r8.dsrRatio);
+      assert("DSR 한도 이내 판정", r8.isWithinLimit === true && r8.status === "caution");
+      assert("최대 대출가능 한도 > 3억", r8.maxLoanAmount > 340000000 && r8.maxLoanAmount < 360000000, "max=" + r8.maxLoanAmount);
+
+      // 9. 무이자(0%) 엣지 케이스
+      const r9 = E.simulateLoan({ principal: 12000000, annualRate: 0, totalMonths: 12, method: "equal_payment" });
+      assert("0% 금리 월 100만원 & 총이자 0원", r9.summary.firstMonthPayment === 1000000 && r9.summary.totalInterest === 0);
+
+      // 10. 한글 금액 포맷터
+      assert("한글 금액 포맷 (3.5억)", E.formatKoreanCurrency(350000000) === "3억 5,000만원", E.formatKoreanCurrency(350000000));
+
+      const passed = results.filter(r => r.ok).length;
+      const failed = results.length - passed;
+      document.getElementById("summary").innerHTML =
+        failed === 0
+          ? '<span class="pass">ALL PASSED (' + passed + '/' + results.length + ')</span>'
+          : '<span class="fail">FAILED (' + failed + ' failures, ' + passed + '/' + results.length + ' passed)</span>';
+      document.getElementById("log").textContent = results
+        .map((r, idx) => (r.ok ? "[PASS] " : "[FAIL] ") + (idx + 1) + ". " + r.name + (r.detail ? " (" + r.detail + ")" : ""))
+        .join("\n");
+      window.__TEST_RESULTS__ = { passed, failed, total: results.length, results };
+    })();
+  </script>
+</body>
+</html>

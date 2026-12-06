@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>스마트 대출계산기 | 원리금균등·원금균등·만기일시·거치·중도상환·DSR</title>
+  <meta name="description" content="대출 이자, 월 상환액, 거치기간, 중도상환수수료 및 이자 절감, 스트레스 DSR 한도까지 모바일에서 한 번에 계산하는 무료 대출계산기입니다." />
+  <meta name="keywords" content="대출계산기, 대출이자계산기, 원리금균등, 원금균등, 만기일시상환, 거치기간, 중도상환수수료, DSR계산기, 스트레스DSR, 주택담보대출" />
+  <meta name="theme-color" content="#2563EB" />
+
+  <!-- =======================================================================
+       공유 링크 카드 (Open Graph / 네이버 블로그 / 카카오톡 미리보기)
+       ★ 배포 후 아래 og:url 과 og:image 를 본인 배포 주소(https://...)로 변경하세요!
+       ======================================================================= -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:site_name" content="스마트 대출계산기" />
+  <meta property="og:title" content="스마트 대출계산기 — 월 상환액·중도상환·DSR 바로 계산" />
+  <meta property="og:description" content="원리금균등·원금균등·만기일시 비교부터 거치기간, 중도상환 이자 절감, 스트레스 DSR 한도까지 한눈에 확인하세요." />
+  <meta property="og:url" content="https://YOUR-DOMAIN.example/" />
+  <meta property="og:image" content="https://YOUR-DOMAIN.example/assets/og-image.png" />
+  <meta property="og:image:secure_url" content="https://YOUR-DOMAIN.example/assets/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="스마트 대출계산기 미리보기 — 월 상환액, 원금과 이자 비교, 중도상환, DSR 계산" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="스마트 대출계산기 — 월 상환액·중도상환·DSR 바로 계산" />
+  <meta name="twitter:description" content="원리금균등·원금균등·만기일시 비교, 거치기간, 중도상환 절감효과, DSR 한도 계산" />
+  <meta name="twitter:image" content="https://YOUR-DOMAIN.example/assets/og-image.png" />
+
+  <!-- Icons -->
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+
+  <!-- Pretendard Font (Korean Fintech Standard, graceful system fallback) -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">₩</div>
+        <div class="brand-text">
+          <h1 class="brand-title" id="siteTitle">스마트 대출계산기</h1>
+          <p class="brand-sub" id="siteSubtitle">원리금균등 · 원금균등 · 만기일시 · 거치 · 중도상환 · DSR</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a id="blogBackLink" class="btn-blog-back hidden" href="#" target="_blank" rel="noopener noreferrer">
+          <span>← 블로그</span>
+        </a>
+        <button type="button" id="btnResetAll" class="btn-ghost" title="기본값으로 초기화">초기화</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="layout-grid">
+      <!-- ===============================================================
+           LEFT COLUMN: 대출 조건 입력 & 선택 옵션
+           =============================================================== -->
+      <section class="input-column" aria-label="대출 조건 입력">
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">대출 조건 입력</h2>
+            <span class="card-badge">실시간 계산</span>
+          </div>
+
+          <!-- 1. 대출금액 -->
+          <div class="field">
+            <div class="field-header">
+              <label class="field-label" for="inputPrincipal">대출금액</label>
+              <span class="field-reading" id="principalReading">3억원</span>
+            </div>
+            <div class="input-box">
+              <input
+                type="text"
+                id="inputPrincipal"
+                inputmode="numeric"
+                autocomplete="off"
+                value="300,000,000"
+                aria-label="대출금액 원 단위"
+              />
+              <span class="input-unit">원</span>
+            </div>
+            <div class="chip-row" data-chip-group="principal-add">
+              <button type="button" class="chip" data-add="1000000">+100만</button>
+              <button type="button" class="chip" data-add="10000000">+1,000만</button>
+              <button type="button" class="chip" data-add="50000000">+5,000만</button>
+              <button type="button" class="chip" data-add="100000000">+1억</button>
+              <button type="button" class="chip chip-reset" data-set="0">지우기</button>
+            </div>
+          </div>
+
+          <!-- 2. 연 이자율 -->
+          <div class="field">
+            <div class="field-header">
+              <label class="field-label" for="inputRate">연 이자율</label>
+              <span class="field-reading" id="rateReading">월 0.350%</span>
+            </div>
+            <div class="input-box">
+              <input
+                type="number"
+                id="inputRate"
+                inputmode="decimal"
+                step="0.05"
+                min="0"
+                max="30"
+                value="4.2"
+                aria-label="연 이자율 퍼센트"
+              />
+              <span class="input-unit">%</span>
+            </div>
+            <div class="chip-row" data-chip-group="rate-preset">
+              <button type="button" class="chip" data-rate="3.5">3.5%</button>
+              <button type="button" class="chip" data-rate="4.0">4.0%</button>
+              <button type="button" class="chip" data-rate="4.5">4.5%</button>
+              <button type="button" class="chip" data-rate="5.0">5.0%</button>
+              <button type="button" class="chip" data-rate="6.0">6.0%</button>
+            </div>
+          </div>
+
+          <!-- 3. 대출 기간 -->
+          <div class="field">
+            <div class="field-header">
+              <label class="field-label" for="inputTerm">대출 기간</label>
+              <span class="field-reading" id="termReading">30년 (360개월)</span>
+            </div>
+            <div class="input-box">
+              <input
+                type="number"
+                id="inputTerm"
+                inputmode="numeric"
+                min="1"
+                max="600"
+                value="30"
+                aria-label="대출 기간"
+              />
+              <div class="input-unit-toggle" role="group" aria-label="기간 단위 선택">
+                <button type="button" class="unit-btn is-active" data-term-unit="years">년</button>
+                <button type="button" class="unit-btn" data-term-unit="months">개월</button>
+              </div>
+            </div>
+            <div class="chip-row" data-chip-group="term-preset">
+              <button type="button" class="chip" data-months="12">1년</button>
+              <button type="button" class="chip" data-months="36">3년</button>
+              <button type="button" class="chip" data-months="60">5년</button>
+              <button type="button" class="chip" data-months="120">10년</button>
+              <button type="button" class="chip" data-months="240">20년</button>
+              <button type="button" class="chip" data-months="360">30년</button>
+              <button type="button" class="chip" data-months="480">40년</button>
+            </div>
+          </div>
+
+          <!-- 4. 상환 방식 -->
+          <div class="field">
+            <div class="field-header">
+              <span class="field-label">상환 방식</span>
+            </div>
+            <div class="method-grid" role="radiogroup" aria-label="상환 방식 선택">
+              <button type="button" class="method-btn is-active" data-method="equal_payment" aria-checked="true">
+                <strong>원리금균등</strong>
+                <span>매월 같은 금액</span>
+              </button>
+              <button type="button" class="method-btn" data-method="equal_principal" aria-checked="false">
+                <strong>원금균등</strong>
+                <span>총 이자 최소</span>
+              </button>
+              <button type="button" class="method-btn" data-method="bullet" aria-checked="false">
+                <strong>만기일시</strong>
+                <span>이자만 납부</span>
+              </button>
+            </div>
+            <p class="method-desc" id="methodDesc">
+              매달 원금과 이자를 합쳐 일정한 금액을 냅니다. 가계 지출 계획을 세우기 가장 좋습니다.
+            </p>
+          </div>
+
+          <!-- ===========================================================
+               선택 옵션 토글 (거치기간 / 중도상환 / DSR)
+               =========================================================== -->
+          <div class="options-section-title">
+            <span>추가 계산 옵션 (필요한 항목만 켜서 계산)</span>
+          </div>
+
+          <!-- Option 1: 거치기간 -->
+          <div class="option-card" id="optCardGrace">
+            <button type="button" class="option-header" data-toggle-option="grace" aria-expanded="false">
+              <div class="option-title-wrap">
+                <span class="option-title">거치기간 설정</span>
+                <span class="option-sub">초기 일정 기간 동안 이자만 납부</span>
+              </div>
+              <span class="switch" aria-hidden="true"></span>
+            </button>
+            <div class="option-body">
+              <div class="field">
+                <div class="field-header">
+                  <label class="field-label" for="inputGraceMonths">거치기간 (개월)</label>
+                  <span class="field-reading" id="graceReading">12개월 (1년)</span>
+                </div>
+                <div class="input-box">
+                  <input type="number" id="inputGraceMonths" inputmode="numeric" min="0" max="360" value="12" />
+                  <span class="input-unit">개월</span>
+                </div>
+                <div class="chip-row" data-chip-group="grace-preset">
+                  <button type="button" class="chip" data-grace="6">6개월</button>
+                  <button type="button" class="chip" data-grace="12">1년</button>
+                  <button type="button" class="chip" data-grace="24">2년</button>
+                  <button type="button" class="chip" data-grace="36">3년</button>
+                  <button type="button" class="chip" data-grace="60">5년</button>
+                </div>
+                <div class="inline-note hidden" id="graceBulletNotice">
+                  만기일시상환은 전체 기간 동안 이자만 납부하므로 거치기간이 별도로 적용되지 않습니다.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Option 2: 중도상환 -->
+          <div class="option-card" id="optCardPrepay">
+            <button type="button" class="option-header" data-toggle-option="prepay" aria-expanded="false">
+              <div class="option-title-wrap">
+                <span class="option-title">중도상환 시뮬레이션</span>
+                <span class="option-sub">중도상환수수료 및 이자 절감 효과 계산</span>
+              </div>
+              <span class="switch" aria-hidden="true"></span>
+            </button>
+            <div class="option-body">
+              <div class="field">
+                <div class="field-header">
+                  <label class="field-label" for="inputPrepayAmount">중도상환 금액</label>
+                  <span class="field-reading" id="prepayAmountReading">5,000만원</span>
+                </div>
+                <div class="input-box">
+                  <input type="text" id="inputPrepayAmount" inputmode="numeric" autocomplete="off" value="50,000,000" />
+                  <span class="input-unit">원</span>
+                </div>
+                <div class="chip-row" data-chip-group="prepay-amount">
+                  <button type="button" class="chip" data-prepay-set="10000000">1,000만</button>
+                  <button type="button" class="chip" data-prepay-set="30000000">3,000만</button>
+                  <button type="button" class="chip" data-prepay-set="50000000">5,000만</button>
+                  <button type="button" class="chip" data-prepay-set="100000000">1억</button>
+                  <button type="button" class="chip" data-prepay-full="1">전액</button>
+                </div>
+              </div>
+
+              <div class="two-col-inputs">
+                <div class="field">
+                  <div class="field-header">
+                    <label class="field-label" for="inputPrepayMonth">상환 시점</label>
+                  </div>
+                  <div class="input-box">
+                    <input type="number" id="inputPrepayMonth" inputmode="numeric" min="1" max="599" value="12" />
+                    <span class="input-unit">개월차</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <div class="field-header">
+                    <label class="field-label" for="inputPrepayFeeRate">수수료율</label>
+                  </div>
+                  <div class="input-box">
+                    <input type="number" id="inputPrepayFeeRate" inputmode="decimal" step="0.1" min="0" max="5" value="0.7" />
+                    <span class="input-unit">%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="chip-row" data-chip-group="prepay-fee">
+                <button type="button" class="chip" data-fee="0">면제(0%)</button>
+                <button type="button" class="chip" data-fee="0.6">0.6%</button>
+                <button type="button" class="chip" data-fee="0.7">0.7%</button>
+                <button type="button" class="chip" data-fee="1.2">1.2%</button>
+                <button type="button" class="chip" data-fee="1.4">1.4%</button>
+              </div>
+
+              <div class="field">
+                <div class="field-header">
+                  <span class="field-label">중도상환 후 변경 방식</span>
+                </div>
+                <div class="radio-pills" role="group" aria-label="중도상환 방식">
+                  <button type="button" class="radio-pill is-active" data-prepay-mode="reduce_payment">월 납입액 줄이기</button>
+                  <button type="button" class="radio-pill" data-prepay-mode="reduce_term">대출 기간 줄이기</button>
+                </div>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="chkPrepayProrated" checked />
+                  <span>3년 잔존기간 일할계산 적용 (3년 경과 시 수수료 면제)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Option 3: DSR 계산 -->
+          <div class="option-card" id="optCardDsr">
+            <button type="button" class="option-header" data-toggle-option="dsr" aria-expanded="false">
+              <div class="option-title-wrap">
+                <span class="option-title">DSR · 대출 한도 계산</span>
+                <span class="option-sub">연소득 기준 DSR 비율 및 스트레스 DSR 확인</span>
+              </div>
+              <span class="switch" aria-hidden="true"></span>
+            </button>
+            <div class="option-body">
+              <div class="field">
+                <div class="field-header">
+                  <label class="field-label" for="inputAnnualIncome">연 소득 (세전)</label>
+                  <span class="field-reading" id="incomeReading">6,000만원</span>
+                </div>
+                <div class="input-box">
+                  <input type="text" id="inputAnnualIncome" inputmode="numeric" autocomplete="off" value="60,000,000" />
+                  <span class="input-unit">원</span>
+                </div>
+                <div class="chip-row" data-chip-group="income-preset">
+                  <button type="button" class="chip" data-income="40000000">4,000만</button>
+                  <button type="button" class="chip" data-income="60000000">6,000만</button>
+                  <button type="button" class="chip" data-income="80000000">8,000만</button>
+                  <button type="button" class="chip" data-income="100000000">1억</button>
+                  <button type="button" class="chip" data-income="150000000">1.5억</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-header">
+                  <label class="field-label" for="inputExistingDebt">기존 대출 연 원리금 상환액</label>
+                  <span class="field-reading" id="existingDebtReading">0원</span>
+                </div>
+                <div class="input-box">
+                  <input type="text" id="inputExistingDebt" inputmode="numeric" autocomplete="off" value="0" />
+                  <span class="input-unit">원/년</span>
+                </div>
+              </div>
+
+              <div class="two-col-inputs">
+                <div class="field">
+                  <div class="field-header">
+                    <span class="field-label">DSR 규제 기준</span>
+                  </div>
+                  <div class="radio-pills">
+                    <button type="button" class="radio-pill is-active" data-dsr-limit="40">은행 40%</button>
+                    <button type="button" class="radio-pill" data-dsr-limit="50">비은행 50%</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <div class="field-header">
+                    <label class="field-label" for="inputStressRate">스트레스 가산금리</label>
+                  </div>
+                  <div class="input-box">
+                    <input type="number" id="inputStressRate" inputmode="decimal" step="0.25" min="0" max="5" value="1.5" />
+                    <span class="input-unit">%p</span>
+                  </div>
+                </div>
+              </div>
+              <div class="chip-row" data-chip-group="stress-preset">
+                <button type="button" class="chip" data-stress="0">미적용(0%)</button>
+                <button type="button" class="chip" data-stress="0.75">비수도권(+0.75%)</button>
+                <button type="button" class="chip" data-stress="1.5">수도권(+1.5%)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           RIGHT COLUMN: 실시간 계산 결과, 차트, 상환표
+           =============================================================== -->
+      <section class="result-column" id="resultSection" aria-label="계산 결과">
+        <!-- 1. Hero Summary Card -->
+        <div class="hero-card">
+          <div class="hero-top">
+            <span class="hero-method-badge" id="heroMethodBadge">원리금균등분할상환</span>
+            <span class="hero-subtitle" id="heroSummaryMeta">3억원 · 4.2% · 30년</span>
+          </div>
+          <div class="hero-subtitle" id="heroMainLabel">매월 납입할 금액</div>
+          <p class="hero-main-amount num" id="heroMainAmount">1,467,051원</p>
+          <div class="hero-sub-reading" id="heroSubReading">약 146만 7,051원</div>
+
+          <div class="hero-grace-banner hidden" id="heroGraceBanner">
+            <span id="heroGraceLeft"></span>
+            <strong id="heroGraceRight"></strong>
+          </div>
+
+          <div class="hero-stats">
+            <div>
+              <span class="hero-stat-label">대출 원금</span>
+              <strong class="hero-stat-val num" id="statPrincipal">3억원</strong>
+            </div>
+            <div>
+              <span class="hero-stat-label">총 대출 이자</span>
+              <strong class="hero-stat-val num" id="statTotalInterest">2억 2,813만원</strong>
+            </div>
+            <div class="hero-stat-wide">
+              <span class="hero-stat-label">총 상환금액</span>
+              <strong class="hero-stat-val num" id="statTotalPayment">5억 2,813만원</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 공유 & 요약 복사 버튼 (네이버 블로그/카톡 공유 최적화) -->
+        <div class="share-bar">
+          <button type="button" class="share-btn" id="btnCopyLink">
+            <span>🔗 현재 조건 링크 복사</span>
+          </button>
+          <button type="button" class="share-btn" id="btnCopySummary">
+            <span>📋 계산 결과 텍스트 복사</span>
+          </button>
+        </div>
+
+        <!-- 3. 중도상환 시뮬레이션 결과 카드 (옵션 ON 시 노출) -->
+        <article class="card hidden" id="cardPrepayResult">
+          <div class="card-title-row">
+            <h2 class="card-title">중도상환 절감 효과</h2>
+            <span class="card-badge" id="prepayModeBadge">월 납입액 줄이기</span>
+          </div>
+          <div class="highlight-grid">
+            <div class="stat-tile is-green" id="tileNetSavings">
+              <span class="stat-tile-label">순 절감 효과 (이자절감 - 수수료)</span>
+              <strong class="stat-tile-value num" id="resPrepayNet">0원</strong>
+              <span class="stat-tile-sub" id="resPrepayNetSub"></span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile-label">예상 중도상환수수료</span>
+              <strong class="stat-tile-value num" id="resPrepayFee">0원</strong>
+              <span class="stat-tile-sub" id="resPrepayFeeSub"></span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile-label">절감되는 총 이자</span>
+              <strong class="stat-tile-value num" id="resPrepaySavedInterest">0원</strong>
+              <span class="stat-tile-sub" id="resPrepayInterestDiff"></span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile-label" id="resPrepayAfterLabel">상환 후 월 납입액</span>
+              <strong class="stat-tile-value num" id="resPrepayAfterValue">0원</strong>
+              <span class="stat-tile-sub" id="resPrepayAfterSub"></span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 4. DSR 결과 카드 (옵션 ON 시 노출) -->
+        <article class="card hidden" id="cardDsrResult">
+          <div class="card-title-row">
+            <h2 class="card-title">DSR · 대출 한도 분석</h2>
+            <span class="card-badge" id="dsrRateBadge">적용금리 5.70%</span>
+          </div>
+          <div class="dsr-header-row">
+            <div>
+              <span class="stat-tile-label">예상 총 DSR 비율</span>
+              <div class="dsr-big-pct num" id="resDsrRatio">0.0%</div>
+            </div>
+            <span class="dsr-status-pill" id="resDsrStatusPill">한도 이내</span>
+          </div>
+          <div class="dsr-bar-track" aria-hidden="true">
+            <div class="dsr-bar-fill" id="dsrBarFill" style="width: 0%"></div>
+            <div class="dsr-limit-marker" id="dsrLimitMarker" style="left: 40%">
+              <span id="dsrLimitLabel">한도 40%</span>
+            </div>
+          </div>
+          <div class="highlight-grid">
+            <div class="stat-tile is-green" id="tileMaxLoan">
+              <span class="stat-tile-label">DSR 기준 예상 최대 한도</span>
+              <strong class="stat-tile-value num" id="resDsrMaxLoan">0원</strong>
+              <span class="stat-tile-sub" id="resDsrMaxLoanSub"></span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile-label">연간 총 원리금 상환액</span>
+              <strong class="stat-tile-value num" id="resDsrAnnualDebt">0원</strong>
+              <span class="stat-tile-sub" id="resDsrBreakdown"></span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 5. 3가지 상환 방식 비교 카드 -->
+        <article class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">상환 방식 한눈에 비교</h2>
+            <span class="card-badge">클릭하여 전환</span>
+          </div>
+          <div class="compare-list" id="comparisonList"></div>
+          <div class="compare-tip" id="comparisonTip"></div>
+        </article>
+
+        <!-- 6. 원금 vs 이자 비율 차트 -->
+        <article class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">원금 · 이자 비중</h2>
+          </div>
+          <div id="donutChartContainer"></div>
+        </article>
+
+        <!-- 7. 연도별 상환 추이 차트 -->
+        <article class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">연도별 상환 추이</h2>
+          </div>
+          <div id="yearlyChartContainer"></div>
+        </article>
+
+        <!-- 8. 상환 스케줄 표 -->
+        <article class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">상환 스케줄표</h2>
+            <button type="button" class="btn-primary-soft" id="btnExportCsv">엑셀(CSV) 저장</button>
+          </div>
+          <div class="schedule-controls">
+            <div class="segmented-sm" role="tablist" aria-label="스케줄 보기 단위">
+              <button type="button" class="is-active" data-schedule-view="yearly" role="tab" aria-selected="true">연도별 요약</button>
+              <button type="button" data-schedule-view="monthly" role="tab" aria-selected="false">월별 전체</button>
+            </div>
+            <span class="field-reading" id="scheduleCountLabel">총 30년</span>
+          </div>
+          <div class="table-scroll">
+            <table class="schedule-table">
+              <thead>
+                <tr>
+                  <th id="thPeriod">연차</th>
+                  <th>납입원금</th>
+                  <th>대출이자</th>
+                  <th>총 납입액</th>
+                  <th>남은 원금</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer Disclaimer -->
+  <footer class="site-footer">
+    <div class="footer-box">
+      <p><strong>안내사항</strong></p>
+      <p>• 본 계산기는 원 단위 반올림 및 월 복리 기준의 참고용 시뮬레이션입니다. 실제 금융기관의 일할 계산(윤년·월별 일수 차이), 우대금리, 인지세, 보증료, 개별 DSR 산정 기준(대출 종류별 산정만기 등)에 따라 실제 금액과 다를 수 있습니다.</p>
+      <p>• 중도상환수수료는 시중은행 표준 3년 잔존기간 일할계산 방식을 기본 제공하며, 실제 면제 비율 및 수수료율은 금융사 상품 약관을 확인해 주세요.</p>
+    </div>
+  </footer>
+
+  <!-- Mobile Sticky Bottom Summary Bar -->
+  <div class="mobile-sticky-bar" id="mobileStickyBar">
+    <div class="sticky-info">
+      <span class="sticky-label" id="stickyLabel">월 예상 상환액</span>
+      <span class="sticky-amount num" id="stickyAmount">1,467,051원</span>
+    </div>
+    <button type="button" class="sticky-cta" id="btnScrollResult">상세 결과 보기</button>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/calculator.js"></script>
+  <script src="./js/charts.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
